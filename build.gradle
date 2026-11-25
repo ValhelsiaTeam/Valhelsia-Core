@@ -63,3 +63,9 @@ subprojects {
         }
     }
 }
+
+tasks.register("publishAll") {
+    group = "publishing"
+    description = "Publishes common, neoforge, and fabric to GitHub Packages."
+    dependsOn(":common:publish", ":neoforge:publish", ":fabric:publish")
+}
