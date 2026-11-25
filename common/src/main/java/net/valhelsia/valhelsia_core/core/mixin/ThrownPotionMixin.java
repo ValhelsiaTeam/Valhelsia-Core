@@ -27,7 +27,7 @@ public abstract class ThrownPotionMixin extends ThrowableItemProjectile {
         super(type, level);
     }
 
-    @Inject(at = @At(value = "RETURN"), method = "dowseFire")
+    @Inject(at = @At(value = "RETURN"), method = "douseFire")
     private void valhelsia_dowseFire(BlockPos pos, CallbackInfo ci) {
         BlockState state = this.level().getBlockState(pos);
 
