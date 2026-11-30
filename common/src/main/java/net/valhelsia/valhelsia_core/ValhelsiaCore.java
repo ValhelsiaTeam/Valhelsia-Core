@@ -1,6 +1,7 @@
 package net.valhelsia.valhelsia_core;
 
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.BlockTransformer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
@@ -36,4 +37,10 @@ public abstract class ValhelsiaCore {
     public abstract <T> ValhelsiaRegistry<T> createRegistry(ResourceKey<? extends Registry<T>> key, String modId);
 
     public abstract Supplier<CreativeModeTab> createCreativeTab(Consumer<CreativeModeTab.Builder> consumer);
+
+    public abstract void registerBlockTransform(ResourceKey<BlockTransformer> transformer, Supplier<BlockTransformer.BlockTransformData> transformData);
+
+    public void registerBlockTransform(ResourceKey<BlockTransformer> transformer, BlockTransformer.BlockTransformData transformData) {
+        this.registerBlockTransform(transformer, () -> transformData);
+    }
 }

@@ -1,6 +1,7 @@
 package net.valhelsia.valhelsia_core.core.neoforge;
 
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.BlockTransformer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.api.distmarker.Dist;
@@ -14,6 +15,7 @@ import net.valhelsia.valhelsia_core.api.common.registry.RegistryManager;
 import net.valhelsia.valhelsia_core.api.common.registry.ValhelsiaRegistry;
 import net.valhelsia.valhelsia_core.api.common.registry.neoforge.ValhelsiaRegistryImpl;
 import net.valhelsia.valhelsia_core.client.ModClientSetup;
+import net.valhelsia.valhelsia_core.common.BlockTransformDataMapPackResources;
 import net.valhelsia.valhelsia_core.common.CommonSetup;
 import net.valhelsia.valhelsia_core.core.ModDefinition;
 import net.valhelsia.valhelsia_core.core.registry.neoforge.ModForgeRegistryCollector;
@@ -61,6 +63,10 @@ public class ValhelsiaCoreForge extends ValhelsiaCore {
         return builder::build;
     }
 
+    @Override
+    public void registerBlockTransform(ResourceKey<BlockTransformer> transformer, Supplier<BlockTransformer.BlockTransformData> transformData) {
+    }
+
     public static class ModEventHandler extends ValhelsiaForgeEventHandler {
 
         public ModEventHandler(IEventBus modEventBus) {
@@ -70,6 +76,7 @@ public class ValhelsiaCoreForge extends ValhelsiaCore {
         @Override
         public void registerModEvents(IEventBus modEventsBus) {
             modEventsBus.register(new CommonSetup());
+            modEventsBus.addListener(BlockTransformDataMapPackResources::addPackFinders);
         }
 
         @Override
