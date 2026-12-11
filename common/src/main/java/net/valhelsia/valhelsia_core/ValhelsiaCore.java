@@ -34,7 +34,11 @@ public abstract class ValhelsiaCore {
 
     public abstract void scheduleClientSetup(String modId, Supplier<Consumer<ClientSetupHelper>> clientSetup);
 
+    public abstract void scheduleClientRegistry(String modId, Supplier<RegistryManager> clientRegistryManager);
+
     public abstract <T> ValhelsiaRegistry<T> createRegistry(ResourceKey<? extends Registry<T>> key, String modId);
+
+    public abstract <T> ValhelsiaRegistry<T> createClientRegistry(ResourceKey<? extends Registry<T>> key, String modId);
 
     public abstract Supplier<CreativeModeTab> createCreativeTab(Consumer<CreativeModeTab.Builder> consumer);
 

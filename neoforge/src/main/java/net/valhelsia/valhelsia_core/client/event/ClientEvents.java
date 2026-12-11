@@ -18,20 +18,6 @@ public class ClientEvents {
         this.helper = helper;
     }
 
-//    @SubscribeEvent
-//    public void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-//        this.helper.getEntityRenderers().forEach(consumer -> {
-//            consumer.accept(event);
-//        });
-//    }
-//
-//    @SubscribeEvent
-//    public void onRegisterMenus(RegisterMenuScreensEvent event) {
-//        this.helper.getMenuScreens().forEach(consumer -> {
-//            consumer.accept(event);
-//        });
-//    }
-
     @SubscribeEvent
     public void onRegisterRenderers(EntityRenderersEvent.CreateSkullModels event) {
         this.helper.getSkullModels().forEach(definition -> {

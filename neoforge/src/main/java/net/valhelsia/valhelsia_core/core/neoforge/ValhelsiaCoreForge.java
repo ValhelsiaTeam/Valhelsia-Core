@@ -50,7 +50,19 @@ public class ValhelsiaCoreForge extends ValhelsiaCore {
     }
 
     @Override
+    public void scheduleClientRegistry(String modId, Supplier<RegistryManager> clientRegistryManager) {
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            clientRegistryManager.get().register();
+        }
+    }
+
+    @Override
     public <T> ValhelsiaRegistry<T> createRegistry(ResourceKey<? extends Registry<T>> key, String modId) {
+        return new ValhelsiaRegistryImpl<>(modId, key);
+    }
+
+    @Override
+    public <T> ValhelsiaRegistry<T> createClientRegistry(ResourceKey<? extends Registry<T>> key, String modId) {
         return new ValhelsiaRegistryImpl<>(modId, key);
     }
 

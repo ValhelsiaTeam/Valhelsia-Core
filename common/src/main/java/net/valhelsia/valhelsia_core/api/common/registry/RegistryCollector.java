@@ -43,7 +43,11 @@ public abstract class RegistryCollector {
     }
 
     public final <T> void addHelper(ResourceKey<Registry<T>> key, Class<?>... registryClasses) {
-        this.registryHelpers.put(key, new RegistryHelper<>(key, this.modId, ImmutableList.copyOf(registryClasses)));
+        this.registryHelpers.put(key, this.createHelper(key, ImmutableList.copyOf(registryClasses)));
+    }
+
+    protected <T> RegistryHelper<T> createHelper(ResourceKey<Registry<T>> key, ImmutableList<Class<?>> registryClasses) {
+        return new RegistryHelper<>(key, this.modId, registryClasses);
     }
 
     public final <T> void addHelper(ResourceKey<Registry<T>> key, TriFunction<ResourceKey<Registry<T>>, String, ImmutableList<Class<?>>, RegistryHelper<T>> registryHelper, Class<?>... registryClasses) {

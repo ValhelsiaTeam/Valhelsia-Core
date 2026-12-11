@@ -29,8 +29,12 @@ public class RegistryHelper<T> {
     private final ResourceKeyHelper<T> keyHelper;
 
     public RegistryHelper(ResourceKey<? extends Registry<T>> registry, String modId, ImmutableList<Class<?>> registryClasses) {
+        this(registry, modId, registryClasses, ValhelsiaCore.INSTANCE.createRegistry(registry, modId));
+    }
+
+    protected RegistryHelper(ResourceKey<? extends Registry<T>> registry, String modId, ImmutableList<Class<?>> registryClasses, ValhelsiaRegistry<T> valhelsiaRegistry) {
         this.modId = modId;
-        this.valhelsiaRegistry = ValhelsiaCore.INSTANCE.createRegistry(registry, modId);
+        this.valhelsiaRegistry = valhelsiaRegistry;
         this.registryClasses = registryClasses;
         this.keyHelper = new ResourceKeyHelper<>(registry, modId);
     }

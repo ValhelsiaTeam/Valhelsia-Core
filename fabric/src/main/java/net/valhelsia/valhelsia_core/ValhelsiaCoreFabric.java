@@ -10,7 +10,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.component.BlockTransformers;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
+import net.valhelsia.valhelsia_core.api.client.registry.fabric.ValhelsiaClientRegistryImpl;
 import net.valhelsia.valhelsia_core.api.common.helper.BlockTransformHelper;
+import net.valhelsia.valhelsia_core.api.common.registry.RegistryManager;
 import net.valhelsia.valhelsia_core.api.common.registry.ValhelsiaRegistry;
 import net.valhelsia.valhelsia_core.api.common.registry.fabric.ValhelsiaRegistryImpl;
 
@@ -22,6 +24,7 @@ import java.util.function.Supplier;
 
 public class ValhelsiaCoreFabric extends ValhelsiaCore implements ModInitializer, PreLaunchEntrypoint {
     public static final List<Supplier<Consumer<ClientSetupHelper>>> CLIENT_SETUPS = new ArrayList<>();
+    public static final List<Supplier<RegistryManager>> CLIENT_REGISTRIES = new ArrayList<>();
     private final List<BlockTransformHelper.TransformerAppendEntry> deferredBlockTransforms = new CopyOnWriteArrayList<>();
 
     @Override
@@ -50,8 +53,18 @@ public class ValhelsiaCoreFabric extends ValhelsiaCore implements ModInitializer
     }
 
     @Override
+    public void scheduleClientRegistry(String modId, Supplier<RegistryManager> clientRegistryManager) {
+        CLIENT_REGISTRIES.add(clientRegistryManager);
+    }
+
+    @Override
     public <T> ValhelsiaRegistry<T> createRegistry(ResourceKey<? extends Registry<T>> key, String modId) {
         return new ValhelsiaRegistryImpl<>(modId, key);
+    }
+
+    @Override
+    public <T> ValhelsiaRegistry<T> createClientRegistry(ResourceKey<? extends Registry<T>> key, String modId) {
+        return new ValhelsiaClientRegistryImpl<>(modId, key);
     }
 
     @Override
