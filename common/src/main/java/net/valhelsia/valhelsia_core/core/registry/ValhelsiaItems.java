@@ -18,8 +18,8 @@ import net.valhelsia.valhelsia_core.api.common.registry.helper.block.BlockRegist
  */
 public class ValhelsiaItems {
 
-    public static final ItemRegistryHelper HELPER = ValhelsiaCore.REGISTRY_MANAGER.getHelper(Registries.ITEM);
-    public static final BlockRegistryHelper BLOCK_HELPER = ValhelsiaCore.REGISTRY_MANAGER.getHelper(Registries.BLOCK);
+    public static final ItemRegistryHelper HELPER = ValhelsiaCore.MOD.getRegistryManager().getHelper(Registries.ITEM);
+    public static final BlockRegistryHelper BLOCK_HELPER = ValhelsiaCore.MOD.getRegistryManager().getHelper(Registries.BLOCK);
 
     public static final RegistryEntry<Item, BlockItem> TEST = HELPER.register("test", () -> new BlockItem(Blocks.DIAMOND_BLOCK, new Item.Properties()));
 

@@ -15,7 +15,7 @@ import java.util.function.Supplier;
  */
 public class ValhelsiaLootConditions {
 
-    public static final RegistryHelper<MapCodec<? extends LootItemCondition>> HELPER = ValhelsiaCore.REGISTRY_MANAGER.getHelper(Registries.LOOT_CONDITION_TYPE);
+    public static final RegistryHelper<MapCodec<? extends LootItemCondition>> HELPER = ValhelsiaCore.MOD.getRegistryManager().getHelper(Registries.LOOT_CONDITION_TYPE);
 
     public static final Supplier<MapCodec<? extends LootItemCondition>> DATE_CHECK = HELPER.register("date_check", () -> DateCheck.CODEC);
 }

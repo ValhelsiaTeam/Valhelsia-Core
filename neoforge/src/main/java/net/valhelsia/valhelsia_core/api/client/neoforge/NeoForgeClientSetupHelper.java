@@ -16,7 +16,7 @@ import java.util.function.Function;
  * @author Valhelsia Team - stal111
  * @since 2023-06-22
  */
-public class ForgeClientSetupHelper implements ClientSetupHelper {
+public class NeoForgeClientSetupHelper implements ClientSetupHelper {
 
     private final List<SkullModelDefinition> skullModels = Collections.synchronizedList(new ArrayList<>());
 

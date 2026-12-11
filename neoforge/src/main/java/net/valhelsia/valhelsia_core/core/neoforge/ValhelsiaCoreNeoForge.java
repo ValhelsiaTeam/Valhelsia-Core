@@ -10,38 +10,35 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.valhelsia.valhelsia_core.ValhelsiaCore;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
-import net.valhelsia.valhelsia_core.api.client.neoforge.ForgeClientSetupHelper;
-import net.valhelsia.valhelsia_core.api.common.registry.RegistryManager;
+import net.valhelsia.valhelsia_core.api.client.neoforge.NeoForgeClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.common.registry.ValhelsiaRegistry;
 import net.valhelsia.valhelsia_core.api.common.registry.neoforge.ValhelsiaRegistryImpl;
 import net.valhelsia.valhelsia_core.client.ModClientSetup;
 import net.valhelsia.valhelsia_core.common.BlockTransformDataMapPackResources;
 import net.valhelsia.valhelsia_core.common.CommonSetup;
 import net.valhelsia.valhelsia_core.core.ModDefinition;
-import net.valhelsia.valhelsia_core.core.registry.neoforge.ModForgeRegistryCollector;
+import net.valhelsia.valhelsia_core.core.registry.neoforge.ModNeoForgeRegistryCollector;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 @Mod(ValhelsiaCore.MOD_ID)
-public class ValhelsiaCoreForge extends ValhelsiaCore {
+public class ValhelsiaCoreNeoForge extends ValhelsiaCore {
 
-    public static RegistryManager REGISTRY_MANAGER;
-
-    public ValhelsiaCoreForge(IEventBus modEventBus) {
+    public ValhelsiaCoreNeoForge(IEventBus modEventBus) {
         this.init();
 
-        REGISTRY_MANAGER = new RegistryManager(new ModForgeRegistryCollector(ValhelsiaCore.MOD_ID));
-        ModDefinition.of("valhelsia_core-forge")
-                .withRegistryManager(REGISTRY_MANAGER)
-                .withEventHandler(new ModEventHandler(modEventBus))
-                .create();
+        ModDefinition.of(ValhelsiaCore.MOD_ID)
+                .configure()
+                .addRegistryCollector(ModNeoForgeRegistryCollector::new)
+                .addEventHandler(new ModEventHandler(modEventBus))
+                .register();
     }
 
     @Override
     public void scheduleClientSetup(String modId, Supplier<Consumer<ClientSetupHelper>> clientSetup) {
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
-            ForgeClientSetupHelper helper = new ForgeClientSetupHelper();
+            NeoForgeClientSetupHelper helper = new NeoForgeClientSetupHelper();
 
             clientSetup.get().accept(helper);
 
@@ -50,9 +47,9 @@ public class ValhelsiaCoreForge extends ValhelsiaCore {
     }
 
     @Override
-    public void scheduleClientRegistry(String modId, Supplier<RegistryManager> clientRegistryManager) {
+    public void scheduleClientRegistry(String modId, Runnable clientRegistryTask) {
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
-            clientRegistryManager.get().register();
+            clientRegistryTask.run();
         }
     }
 
@@ -79,21 +76,20 @@ public class ValhelsiaCoreForge extends ValhelsiaCore {
     public void registerBlockTransform(ResourceKey<BlockTransformer> transformer, Supplier<BlockTransformer.BlockTransformData> transformData) {
     }
 
-    public static class ModEventHandler extends ValhelsiaForgeEventHandler {
+    public static class ModEventHandler extends ValhelsiaNeoForgeEventHandler {
 
         public ModEventHandler(IEventBus modEventBus) {
             super(modEventBus);
         }
 
         @Override
-        public void registerModEvents(IEventBus modEventsBus) {
-            modEventsBus.register(new CommonSetup());
-            modEventsBus.addListener(BlockTransformDataMapPackResources::addPackFinders);
+        public void registerModEvents(IEventBus modEventBus) {
+            modEventBus.register(new CommonSetup());
+            modEventBus.addListener(BlockTransformDataMapPackResources::addPackFinders);
         }
 
         @Override
-        public void registerForgeEvents(IEventBus forgeEventBus) {
-
+        public void registerGameEvents(IEventBus gameEventBus) {
         }
     }
 }

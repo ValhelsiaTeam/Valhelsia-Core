@@ -7,9 +7,9 @@ import net.valhelsia.valhelsia_core.api.common.registry.RegistryCollector;
  * @author Valhelsia Team - stal111
  * @since 2023-08-09
  */
-public class ModForgeRegistryCollector extends RegistryCollector {
+public class ModNeoForgeRegistryCollector extends RegistryCollector {
 
-    public ModForgeRegistryCollector(String modId) {
+    public ModNeoForgeRegistryCollector(String modId) {
         super(modId);
     }
 

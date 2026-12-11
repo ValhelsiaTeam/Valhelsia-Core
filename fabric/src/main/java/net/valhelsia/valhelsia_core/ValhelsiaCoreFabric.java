@@ -12,19 +12,23 @@ import net.minecraft.world.item.component.BlockTransformers;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.client.registry.fabric.ValhelsiaClientRegistryImpl;
 import net.valhelsia.valhelsia_core.api.common.helper.BlockTransformHelper;
-import net.valhelsia.valhelsia_core.api.common.registry.RegistryManager;
 import net.valhelsia.valhelsia_core.api.common.registry.ValhelsiaRegistry;
 import net.valhelsia.valhelsia_core.api.common.registry.fabric.ValhelsiaRegistryImpl;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class ValhelsiaCoreFabric extends ValhelsiaCore implements ModInitializer, PreLaunchEntrypoint {
-    public static final List<Supplier<Consumer<ClientSetupHelper>>> CLIENT_SETUPS = new ArrayList<>();
-    public static final List<Supplier<RegistryManager>> CLIENT_REGISTRIES = new ArrayList<>();
+    private static final Object CLIENT_INIT_LOCK = new Object();
+    private static final Queue<Runnable> CLIENT_REGISTRIES = new ConcurrentLinkedQueue<>();
+    private static final Queue<Supplier<Consumer<ClientSetupHelper>>> CLIENT_SETUPS = new ConcurrentLinkedQueue<>();
+    private static volatile boolean clientInitialized;
+    private static volatile Consumer<Supplier<Consumer<ClientSetupHelper>>> clientSetupExecutor;
+
     private final List<BlockTransformHelper.TransformerAppendEntry> deferredBlockTransforms = new CopyOnWriteArrayList<>();
 
     @Override
@@ -47,14 +51,43 @@ public class ValhelsiaCoreFabric extends ValhelsiaCore implements ModInitializer
         });
     }
 
-    @Override
-    public void scheduleClientSetup(String modId, Supplier<Consumer<ClientSetupHelper>> clientSetup) {
-        CLIENT_SETUPS.add(clientSetup);
+    public static void runClientInit(Consumer<Supplier<Consumer<ClientSetupHelper>>> setupExecutor) {
+        synchronized (CLIENT_INIT_LOCK) {
+            clientSetupExecutor = setupExecutor;
+            clientInitialized = true;
+
+            Runnable registryTask;
+            while ((registryTask = CLIENT_REGISTRIES.poll()) != null) {
+                registryTask.run();
+            }
+
+            Supplier<Consumer<ClientSetupHelper>> clientSetup;
+            while ((clientSetup = CLIENT_SETUPS.poll()) != null) {
+                setupExecutor.accept(clientSetup);
+            }
+        }
     }
 
     @Override
-    public void scheduleClientRegistry(String modId, Supplier<RegistryManager> clientRegistryManager) {
-        CLIENT_REGISTRIES.add(clientRegistryManager);
+    public void scheduleClientSetup(String modId, Supplier<Consumer<ClientSetupHelper>> clientSetup) {
+        synchronized (CLIENT_INIT_LOCK) {
+            if (clientInitialized) {
+                clientSetupExecutor.accept(clientSetup);
+            } else {
+                CLIENT_SETUPS.add(clientSetup);
+            }
+        }
+    }
+
+    @Override
+    public void scheduleClientRegistry(String modId, Runnable clientRegistryTask) {
+        synchronized (CLIENT_INIT_LOCK) {
+            if (clientInitialized) {
+                clientRegistryTask.run();
+            } else {
+                CLIENT_REGISTRIES.add(clientRegistryTask);
+            }
+        }
     }
 
     @Override

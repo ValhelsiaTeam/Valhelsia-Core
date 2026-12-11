@@ -14,7 +14,7 @@ import net.valhelsia.valhelsia_core.api.common.world.structure.processor.RemoveW
  */
 public class ValhelsiaStructureProcessors {
 
-    public static final RegistryHelper<MapCodec<? extends StructureProcessor>> HELPER = ValhelsiaCore.REGISTRY_MANAGER.getHelper(Registries.STRUCTURE_PROCESSOR);
+    public static final RegistryHelper<MapCodec<? extends StructureProcessor>> HELPER = ValhelsiaCore.MOD.getRegistryManager().getHelper(Registries.STRUCTURE_PROCESSOR);
 
     public static final RegistryEntry<MapCodec<? extends StructureProcessor>, MapCodec<RemoveWaterProcessor>> REMOVE_WATER = HELPER.register("remove_water", () -> RemoveWaterProcessor.CODEC);
 }

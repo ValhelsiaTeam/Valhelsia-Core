@@ -12,14 +12,8 @@ public class ValhelsiaCoreFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ValhelsiaCoreFabric.CLIENT_REGISTRIES.forEach(supplier -> {
-            supplier.get().register();
-        });
-
         FabricClientSetupHelper helper = new FabricClientSetupHelper();
 
-        ValhelsiaCoreFabric.CLIENT_SETUPS.forEach(supplier -> {
-            supplier.get().accept(helper);
-        });
+        ValhelsiaCoreFabric.runClientInit(setup -> setup.get().accept(helper));
     }
 }
