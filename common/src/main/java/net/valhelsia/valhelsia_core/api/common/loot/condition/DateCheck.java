@@ -16,20 +16,20 @@ import java.util.Optional;
  * @author Valhelsia Team
  * @since 2021-10-26
  */
-public record DateCondition(Optional<IntRangePredicate> month,
-                            Optional<IntRangePredicate> day) implements LootItemCondition {
+public record DateCheck(Optional<IntRangePredicate> month,
+                        Optional<IntRangePredicate> day) implements LootItemCondition {
 
-    public static final MapCodec<DateCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            IntRangePredicate.CODEC.optionalFieldOf("month").forGetter(DateCondition::month),
-            IntRangePredicate.CODEC.optionalFieldOf("day").forGetter(DateCondition::day)
-    ).apply(instance, DateCondition::new));
+    public static final MapCodec<DateCheck> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            IntRangePredicate.CODEC.optionalFieldOf("month").forGetter(DateCheck::month),
+            IntRangePredicate.CODEC.optionalFieldOf("day").forGetter(DateCheck::day)
+    ).apply(instance, DateCheck::new));
 
     public static Builder builder(IntRangePredicate month, IntRangePredicate day) {
-        return () -> new DateCondition(Optional.of(month), Optional.of(day));
+        return () -> new DateCheck(Optional.of(month), Optional.of(day));
     }
 
     public static Builder builder(IntRangePredicate month) {
-        return () -> new DateCondition(Optional.of(month), Optional.empty());
+        return () -> new DateCheck(Optional.of(month), Optional.empty());
     }
 
     public static Builder builder(int month, int startDay, int endDay) {
