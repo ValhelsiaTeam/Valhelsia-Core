@@ -1,6 +1,5 @@
 package net.valhelsia.valhelsia_core.api.common.loot.condition;
 
-import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.Registries;
@@ -9,9 +8,9 @@ import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.ValidationContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.Set;
 
@@ -22,7 +21,7 @@ import java.util.Set;
  * @author Valhelsia Team
  * @since 2021-10-26
  */
-public record EntityTagCondition(TagKey<EntityType<?>> tag) implements LootItemCondition {
+public record EntityTagCondition(TagKey<EntityType<?>> tag) implements LootItemCondition.ContextUser {
 
     public static final MapCodec<EntityTagCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
             TagKey.codec(Registries.ENTITY_TYPE).fieldOf("tag").forGetter(condition -> {
@@ -35,12 +34,6 @@ public record EntityTagCondition(TagKey<EntityType<?>> tag) implements LootItemC
     }
 
     @Override
-    @NotNull
-    public Set<ContextKey<?>> getReferencedContextParams() {
-        return ImmutableSet.of(LootContextParams.THIS_ENTITY);
-    }
-
-    @Override
     public boolean test(LootContext lootContext) {
         Entity entity = lootContext.getOptional(LootContextParams.THIS_ENTITY);
 
@@ -48,7 +41,16 @@ public record EntityTagCondition(TagKey<EntityType<?>> tag) implements LootItemC
     }
 
     @Override
-    public MapCodec<? extends LootItemCondition> codec() {
+    public MapCodec<? extends ContextUser> codec() {
         return CODEC;
+    }
+
+    @Override
+    public Set<ContextKey<?>> requiredContextParams() {
+        return Set.of(LootContextParams.THIS_ENTITY);
+    }
+
+    @Override
+    public void validate(ValidationContext context) {
     }
 }

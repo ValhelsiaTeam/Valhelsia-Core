@@ -2,7 +2,6 @@ package net.valhelsia.valhelsia_core.client.event;
 
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.valhelsia.valhelsia_core.api.client.neoforge.ForgeClientSetupHelper;
 
 /**
@@ -19,19 +18,19 @@ public class ClientEvents {
         this.helper = helper;
     }
 
-    @SubscribeEvent
-    public void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
-        this.helper.getEntityRenderers().forEach(consumer -> {
-            consumer.accept(event);
-        });
-    }
-
-    @SubscribeEvent
-    public void onRegisterMenus(RegisterMenuScreensEvent event) {
-        this.helper.getMenuScreens().forEach(consumer -> {
-            consumer.accept(event);
-        });
-    }
+//    @SubscribeEvent
+//    public void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+//        this.helper.getEntityRenderers().forEach(consumer -> {
+//            consumer.accept(event);
+//        });
+//    }
+//
+//    @SubscribeEvent
+//    public void onRegisterMenus(RegisterMenuScreensEvent event) {
+//        this.helper.getMenuScreens().forEach(consumer -> {
+//            consumer.accept(event);
+//        });
+//    }
 
     @SubscribeEvent
     public void onRegisterRenderers(EntityRenderersEvent.CreateSkullModels event) {

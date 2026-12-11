@@ -7,10 +7,8 @@ import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.object.skull.SkullModelBase;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -40,12 +38,12 @@ public class FabricClientSetupHelper implements ClientSetupHelper {
 
     @Override
     public <T extends Entity> void registerEntityRenderer(RegistryEntry<EntityType<?>, ? extends EntityType<? extends T>> type, EntityRendererProvider<T> provider) {
-        EntityRenderers.register(type.get(), provider);
+//        EntityRenderers.register(type.get(), provider);
     }
 
     @Override
     public <B extends BlockEntity, T extends B, S extends BlockEntityRenderState> void registerBlockEntityRenderer(Supplier<BlockEntityType<T>> type, BlockEntityRendererProvider<B, S> provider) {
-        BlockEntityRenderers.register(type.get(), provider);
+//        BlockEntityRenderers.register(type.get(), provider);
     }
 
     @Override
