@@ -12,6 +12,8 @@ import net.valhelsia.valhelsia_core.ValhelsiaCore;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.client.neoforge.NeoForgeClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.client.registry.neoforge.NeoForgeClientRegistries;
+import net.valhelsia.valhelsia_core.api.common.platform.ValhelsiaPlatform;
+import net.valhelsia.valhelsia_core.api.common.platform.neoforge.NeoForgePlatform;
 import net.valhelsia.valhelsia_core.api.common.registry.ValhelsiaRegistry;
 import net.valhelsia.valhelsia_core.api.common.registry.neoforge.ValhelsiaRegistryImpl;
 import net.valhelsia.valhelsia_core.client.ModClientSetup;
@@ -34,6 +36,11 @@ public class ValhelsiaCoreNeoForge extends ValhelsiaCore {
                 .addRegistryCollector(ModNeoForgeRegistryCollector::new)
                 .addEventHandler(new ModEventHandler(modEventBus))
                 .register();
+    }
+
+    @Override
+    public ValhelsiaPlatform getPlatform() {
+        return NeoForgePlatform.INSTANCE;
     }
 
     @Override

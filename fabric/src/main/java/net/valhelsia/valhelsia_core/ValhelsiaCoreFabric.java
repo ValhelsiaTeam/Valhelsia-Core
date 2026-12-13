@@ -12,6 +12,8 @@ import net.minecraft.world.item.component.BlockTransformers;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.client.registry.fabric.ValhelsiaClientRegistryImpl;
 import net.valhelsia.valhelsia_core.api.common.helper.BlockTransformHelper;
+import net.valhelsia.valhelsia_core.api.common.platform.ValhelsiaPlatform;
+import net.valhelsia.valhelsia_core.api.common.platform.fabric.FabricPlatform;
 import net.valhelsia.valhelsia_core.api.common.registry.ValhelsiaRegistry;
 import net.valhelsia.valhelsia_core.api.common.registry.fabric.ValhelsiaRegistryImpl;
 
@@ -66,6 +68,11 @@ public class ValhelsiaCoreFabric extends ValhelsiaCore implements ModInitializer
                 setupExecutor.accept(clientSetup);
             }
         }
+    }
+
+    @Override
+    public ValhelsiaPlatform getPlatform() {
+        return FabricPlatform.INSTANCE;
     }
 
     @Override

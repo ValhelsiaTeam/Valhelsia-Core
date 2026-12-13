@@ -5,6 +5,7 @@ import net.minecraft.core.component.BlockTransformer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
+import net.valhelsia.valhelsia_core.api.common.platform.ValhelsiaPlatform;
 import net.valhelsia.valhelsia_core.api.common.registry.ValhelsiaRegistry;
 import net.valhelsia.valhelsia_core.core.ModDefinition;
 import net.valhelsia.valhelsia_core.core.registry.ModRegistryCollector;
@@ -47,6 +48,8 @@ public abstract class ValhelsiaCore {
     public static Collection<ModDefinition> getModDefinitions() {
         return Collections.unmodifiableCollection(VALHELSIA_MODS.values());
     }
+
+    public abstract ValhelsiaPlatform getPlatform();
 
     public abstract void scheduleClientSetup(String modId, Supplier<Consumer<ClientSetupHelper>> clientSetup);
 
