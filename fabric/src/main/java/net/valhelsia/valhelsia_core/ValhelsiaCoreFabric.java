@@ -76,6 +76,11 @@ public class ValhelsiaCoreFabric extends ValhelsiaCore implements ModInitializer
     }
 
     @Override
+    public void scheduleCommonSetup(String modId, Runnable commonSetup) {
+        commonSetup.run();
+    }
+
+    @Override
     public void scheduleClientSetup(String modId, Supplier<Consumer<ClientSetupHelper>> clientSetup) {
         synchronized (CLIENT_INIT_LOCK) {
             if (clientInitialized) {

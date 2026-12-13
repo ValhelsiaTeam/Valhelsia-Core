@@ -78,6 +78,7 @@ public final class ModDefinition {
         private final List<Function<String, ? extends RegistryCollector>> registryCollectors = new ArrayList<>();
         private final List<Supplier<Function<String, ? extends ClientRegistryCollector>>> clientRegistryCollectors = new ArrayList<>();
         private final List<ValhelsiaEventHandler> eventHandlers = new ArrayList<>();
+        private final List<Runnable> commonSetups = new ArrayList<>();
         private final List<Supplier<Consumer<ClientSetupHelper>>> clientSetups = new ArrayList<>();
 
         private Configurator(ModDefinition definition) {
@@ -102,6 +103,12 @@ public final class ModDefinition {
             return this;
         }
 
+        public Configurator addCommonSetup(Runnable commonSetup) {
+            this.commonSetups.add(commonSetup);
+
+            return this;
+        }
+
         public Configurator addClientSetup(Supplier<Consumer<ClientSetupHelper>> clientSetup) {
             this.clientSetups.add(clientSetup);
 
@@ -115,6 +122,10 @@ public final class ModDefinition {
                 }
 
                 this.definition.registryManager.register();
+            }
+
+            for (Runnable commonSetup : this.commonSetups) {
+                ValhelsiaCore.INSTANCE.scheduleCommonSetup(this.definition.modId, commonSetup);
             }
 
             for (ValhelsiaEventHandler handler : this.eventHandlers) {

@@ -51,6 +51,8 @@ public abstract class ValhelsiaCore {
 
     public abstract ValhelsiaPlatform getPlatform();
 
+    public abstract void scheduleCommonSetup(String modId, Runnable commonSetup);
+
     public abstract void scheduleClientSetup(String modId, Supplier<Consumer<ClientSetupHelper>> clientSetup);
 
     public abstract void scheduleClientRegistry(String modId, Runnable clientRegistryTask);

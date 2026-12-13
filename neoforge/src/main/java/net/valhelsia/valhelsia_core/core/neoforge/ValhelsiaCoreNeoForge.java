@@ -6,7 +6,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.valhelsia.valhelsia_core.ValhelsiaCore;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
@@ -41,6 +44,15 @@ public class ValhelsiaCoreNeoForge extends ValhelsiaCore {
     @Override
     public ValhelsiaPlatform getPlatform() {
         return NeoForgePlatform.INSTANCE;
+    }
+
+    @Override
+    public void scheduleCommonSetup(String modId, Runnable commonSetup) {
+        ModList.get().getModContainerById(modId)
+                .map(ModContainer::getEventBus)
+                .ifPresentOrElse(eventBus -> eventBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(commonSetup)), () -> {
+                    throw new IllegalStateException("Could not find event bus for mod '" + modId + "'");
+                });
     }
 
     @Override
