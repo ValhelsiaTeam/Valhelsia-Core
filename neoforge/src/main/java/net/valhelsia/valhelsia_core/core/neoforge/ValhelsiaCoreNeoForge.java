@@ -11,6 +11,7 @@ import net.neoforged.fml.loading.FMLEnvironment;
 import net.valhelsia.valhelsia_core.ValhelsiaCore;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.client.neoforge.NeoForgeClientSetupHelper;
+import net.valhelsia.valhelsia_core.api.client.registry.neoforge.NeoForgeClientRegistries;
 import net.valhelsia.valhelsia_core.api.common.registry.ValhelsiaRegistry;
 import net.valhelsia.valhelsia_core.api.common.registry.neoforge.ValhelsiaRegistryImpl;
 import net.valhelsia.valhelsia_core.client.ModClientSetup;
@@ -60,7 +61,7 @@ public class ValhelsiaCoreNeoForge extends ValhelsiaCore {
 
     @Override
     public <T> ValhelsiaRegistry<T> createClientRegistry(ResourceKey<? extends Registry<T>> key, String modId) {
-        return new ValhelsiaRegistryImpl<>(modId, key);
+        return NeoForgeClientRegistries.create(key, modId);
     }
 
     @Override
