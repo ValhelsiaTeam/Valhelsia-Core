@@ -17,6 +17,8 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.neoforged.neoforge.registries.NewRegistryEvent;
+import net.neoforged.neoforge.registries.RegistryBuilder;
 import net.valhelsia.valhelsia_core.ValhelsiaCore;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.client.neoforge.NeoForgeClientSetupHelper;
@@ -104,6 +106,21 @@ public class ValhelsiaCoreNeoForge extends ValhelsiaCore {
     @Override
     public <T> ValhelsiaRegistry<T> createClientRegistry(ResourceKey<? extends Registry<T>> key, String modId) {
         return NeoForgeClientRegistries.create(key, modId);
+    }
+
+    @Override
+    public <T> Registry<T> createCustomRegistry(String modId, ResourceKey<Registry<T>> key, boolean sync) {
+        Registry<T> registry = new RegistryBuilder<>(key)
+                .sync(sync)
+                .create();
+
+        ModList.get().getModContainerById(modId)
+                .map(ModContainer::getEventBus)
+                .ifPresentOrElse(eventBus -> eventBus.addListener((NewRegistryEvent event) -> event.register(registry)), () -> {
+                    throw new IllegalStateException("Could not find event bus for mod '" + modId + "'");
+                });
+
+        return registry;
     }
 
     @Override

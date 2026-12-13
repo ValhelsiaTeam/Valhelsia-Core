@@ -67,6 +67,8 @@ public abstract class ValhelsiaCore {
 
     public abstract <T> ValhelsiaRegistry<T> createClientRegistry(ResourceKey<? extends Registry<T>> key, String modId);
 
+    public abstract <T> Registry<T> createCustomRegistry(String modId, ResourceKey<Registry<T>> key, boolean sync);
+
     public abstract Supplier<CreativeModeTab> createCreativeTab(Consumer<CreativeModeTab.Builder> consumer);
 
     public abstract void registerBlockTransform(ResourceKey<BlockTransformer> transformer, Supplier<BlockTransformer.BlockTransformData> transformData);

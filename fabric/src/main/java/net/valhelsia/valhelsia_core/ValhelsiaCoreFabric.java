@@ -1,6 +1,8 @@
 package net.valhelsia.valhelsia_core;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
+import net.fabricmc.fabric.api.event.registry.RegistryAttribute;
 import net.fabricmc.fabric.api.item.v1.BlockTransformerEvents;
 import net.fabricmc.fabric.api.item.v1.BlockTransformerHelper;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -140,6 +142,17 @@ public class ValhelsiaCoreFabric extends ValhelsiaCore implements ModInitializer
     @Override
     public <T> ValhelsiaRegistry<T> createClientRegistry(ResourceKey<? extends Registry<T>> key, String modId) {
         return new ValhelsiaClientRegistryImpl<>(modId, key);
+    }
+
+    @Override
+    public <T> Registry<T> createCustomRegistry(String modId, ResourceKey<Registry<T>> key, boolean sync) {
+        var builder = FabricRegistryBuilder.create(key);
+
+        if (sync) {
+            builder.attribute(RegistryAttribute.SYNCED);
+        }
+
+        return builder.buildAndRegister();
     }
 
     @Override

@@ -5,6 +5,7 @@ import com.google.common.collect.ImmutableMap;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.valhelsia.valhelsia_core.ValhelsiaCore;
 import net.valhelsia.valhelsia_core.api.common.registry.helper.RegistryHelper;
 import net.valhelsia.valhelsia_core.api.common.registry.helper.block.BlockRegistryHelper;
 import net.valhelsia.valhelsia_core.api.common.registry.helper.item.ItemRegistryHelper;
@@ -33,6 +34,18 @@ public abstract class RegistryCollector {
      * Register all {@link RegistryHelper}s here.
      */
     protected abstract void collectHelpers();
+
+    public static <T> Registry<T> createRegistry(ResourceKey<Registry<T>> key) {
+        return createRegistry(key, false);
+    }
+
+    public static <T> Registry<T> createRegistry(ResourceKey<Registry<T>> key, boolean sync) {
+        return createRegistry(key.identifier().getNamespace(), key, sync);
+    }
+
+    public static <T> Registry<T> createRegistry(String modId, ResourceKey<Registry<T>> key, boolean sync) {
+        return ValhelsiaCore.INSTANCE.createCustomRegistry(modId, key, sync);
+    }
 
     public final void addBlockHelper(Class<?>... registryClasses) {
         this.addHelper(Registries.BLOCK, BlockRegistryHelper::new, registryClasses);
