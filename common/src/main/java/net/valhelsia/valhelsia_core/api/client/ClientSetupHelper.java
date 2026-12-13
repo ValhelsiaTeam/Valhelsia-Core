@@ -2,6 +2,8 @@ package net.valhelsia.valhelsia_core.api.client;
 
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.object.skull.SkullModelBase;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
@@ -19,6 +21,8 @@ import java.util.function.Supplier;
 public interface ClientSetupHelper {
 
     void registerSkullModel(SkullBlock.Type type, Function<EntityModelSet, SkullModelBase> model, @Nullable Identifier skullTexture);
+
+    void registerLayerDefinition(ModelLayerLocation layerLocation, Supplier<LayerDefinition> supplier);
 
     void registerBlockTintSources(List<BlockTintSource> tintSources, List<? extends Supplier<? extends Block>> blocks);
 

@@ -30,6 +30,13 @@ public class ClientEvents {
     }
 
     @SubscribeEvent
+    public void onRegisterLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        this.helper.getLayerDefinitions().forEach(definition -> {
+            event.registerLayerDefinition(definition.layerLocation(), definition.supplier());
+        });
+    }
+
+    @SubscribeEvent
     public void onRegisterBlockTintSources(RegisterColorHandlersEvent.BlockTintSources event) {
         this.helper.getBlockTintSources().forEach(definition -> {
             Block[] blocks = definition.blocks().stream()
