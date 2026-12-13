@@ -2,7 +2,12 @@ package net.valhelsia.valhelsia_core.core.neoforge;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.BlockTransformer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
 import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -11,6 +16,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.valhelsia.valhelsia_core.ValhelsiaCore;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.client.neoforge.NeoForgeClientSetupHelper;
@@ -25,6 +31,7 @@ import net.valhelsia.valhelsia_core.common.CommonSetup;
 import net.valhelsia.valhelsia_core.core.ModDefinition;
 import net.valhelsia.valhelsia_core.core.registry.neoforge.ModNeoForgeRegistryCollector;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -71,6 +78,22 @@ public class ValhelsiaCoreNeoForge extends ValhelsiaCore {
         if (FMLEnvironment.getDist() == Dist.CLIENT) {
             clientRegistryTask.run();
         }
+    }
+
+    @Override
+    public void registerBuiltinPack(String modId, Identifier id, PackType packType, Component title, boolean alwaysEnabled, BooleanSupplier condition) {
+        String path = id.getPath().startsWith("resourcepacks/") ? id.getPath() : "resourcepacks/" + id.getPath();
+        Identifier packLocation = Identifier.fromNamespaceAndPath(id.getNamespace(), path);
+
+        ModList.get().getModContainerById(modId)
+                .map(ModContainer::getEventBus)
+                .ifPresentOrElse(eventBus -> eventBus.addListener((AddPackFindersEvent event) -> {
+                    if (event.getPackType() == packType && condition.getAsBoolean()) {
+                        event.addPackFinders(packLocation, packType, title, PackSource.BUILT_IN, alwaysEnabled, Pack.Position.TOP);
+                    }
+                }), () -> {
+                    throw new IllegalStateException("Could not find event bus for mod '" + modId + "'");
+                });
     }
 
     @Override

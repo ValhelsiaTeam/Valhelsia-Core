@@ -1,5 +1,8 @@
 package net.valhelsia.valhelsia_core.core;
 
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.PackType;
 import net.valhelsia.valhelsia_core.ValhelsiaCore;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.client.registry.ClientRegistryCollector;
@@ -11,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -80,6 +84,7 @@ public final class ModDefinition {
         private final List<ValhelsiaEventHandler> eventHandlers = new ArrayList<>();
         private final List<Runnable> commonSetups = new ArrayList<>();
         private final List<Supplier<Consumer<ClientSetupHelper>>> clientSetups = new ArrayList<>();
+        private final List<BuiltinPackDefinition> builtinPacks = new ArrayList<>();
 
         private Configurator(ModDefinition definition) {
             this.definition = definition;
@@ -111,6 +116,16 @@ public final class ModDefinition {
 
         public Configurator addClientSetup(Supplier<Consumer<ClientSetupHelper>> clientSetup) {
             this.clientSetups.add(clientSetup);
+
+            return this;
+        }
+
+        public Configurator addBuiltinPack(Identifier id, PackType packType, Component title, boolean alwaysEnabled) {
+            return this.addBuiltinPack(id, packType, title, alwaysEnabled, () -> true);
+        }
+
+        public Configurator addBuiltinPack(Identifier id, PackType packType, Component title, boolean alwaysEnabled, BooleanSupplier condition) {
+            this.builtinPacks.add(new BuiltinPackDefinition(id, packType, title, alwaysEnabled, condition));
 
             return this;
         }
@@ -151,7 +166,20 @@ public final class ModDefinition {
                 ValhelsiaCore.INSTANCE.scheduleClientSetup(this.definition.modId, clientSetup);
             }
 
+            for (BuiltinPackDefinition pack : this.builtinPacks) {
+                ValhelsiaCore.INSTANCE.registerBuiltinPack(this.definition.modId, pack.id(), pack.packType(), pack.title(), pack.alwaysEnabled(), pack.condition());
+            }
+
             return this.definition;
+        }
+
+        private record BuiltinPackDefinition(
+                Identifier id,
+                PackType packType,
+                Component title,
+                boolean alwaysEnabled,
+                BooleanSupplier condition
+        ) {
         }
     }
 }

@@ -2,7 +2,10 @@ package net.valhelsia.valhelsia_core;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.BlockTransformer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
 import net.valhelsia.valhelsia_core.api.common.platform.ValhelsiaPlatform;
@@ -15,6 +18,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -56,6 +60,8 @@ public abstract class ValhelsiaCore {
     public abstract void scheduleClientSetup(String modId, Supplier<Consumer<ClientSetupHelper>> clientSetup);
 
     public abstract void scheduleClientRegistry(String modId, Runnable clientRegistryTask);
+
+    public abstract void registerBuiltinPack(String modId, Identifier id, PackType packType, Component title, boolean alwaysEnabled, BooleanSupplier condition);
 
     public abstract <T> ValhelsiaRegistry<T> createRegistry(ResourceKey<? extends Registry<T>> key, String modId);
 

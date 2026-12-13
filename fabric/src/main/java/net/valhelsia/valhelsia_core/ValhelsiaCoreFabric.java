@@ -3,10 +3,16 @@ package net.valhelsia.valhelsia_core;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.item.v1.BlockTransformerEvents;
 import net.fabricmc.fabric.api.item.v1.BlockTransformerHelper;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.BlockTransformer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.component.BlockTransformers;
 import net.valhelsia.valhelsia_core.api.client.ClientSetupHelper;
@@ -21,6 +27,7 @@ import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -100,6 +107,29 @@ public class ValhelsiaCoreFabric extends ValhelsiaCore implements ModInitializer
                 CLIENT_REGISTRIES.add(clientRegistryTask);
             }
         }
+    }
+
+    @Override
+    public void registerBuiltinPack(String modId, Identifier id, PackType packType, Component title, boolean alwaysEnabled, BooleanSupplier condition) {
+        if (!condition.getAsBoolean()) {
+            return;
+        }
+
+        Identifier packId = id.getPath().startsWith("resourcepacks/")
+                ? Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath().substring("resourcepacks/".length()))
+                : id;
+
+        FabricLoader.getInstance().getModContainer(modId).ifPresentOrElse(
+                container -> ResourceLoader.registerBuiltinPack(
+                        packId,
+                        container,
+                        title,
+                        alwaysEnabled ? PackActivationType.ALWAYS_ENABLED : PackActivationType.NORMAL
+                ),
+                () -> {
+                    throw new IllegalStateException("Could not find mod container for mod '" + modId + "'");
+                }
+        );
     }
 
     @Override
