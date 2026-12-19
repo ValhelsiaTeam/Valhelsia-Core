@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -50,18 +51,32 @@ public class UpwardsBlockPattern extends BlockPattern {
     private final Map<Direction, CellCheck[]> cellsByDirection;
     @Nullable
     private final List<CandidateOffset> candidates;
+    @Nullable
+    private final Identifier hintEffectsId;
 
     public UpwardsBlockPattern(Predicate<BlockInWorld>[][][] pattern) {
-        this(pattern, null, false, null);
+        this(pattern, null, false, null, null);
     }
 
-    private UpwardsBlockPattern(Predicate<BlockInWorld>[][][] pattern, @Nullable Cell[][][] cellPattern, boolean symmetric, @Nullable List<Vec3i> anchors) {
+    private UpwardsBlockPattern(
+            Predicate<BlockInWorld>[][][] pattern,
+            @Nullable Cell[][][] cellPattern,
+            boolean symmetric,
+            @Nullable List<Vec3i> anchors,
+            @Nullable Identifier hintEffectsId
+    ) {
         super(pattern);
         this.pattern = pattern;
         this.cellPattern = cellPattern;
         this.symmetric = symmetric;
         this.cellsByDirection = buildCellsByDirection(pattern, cellPattern, symmetric ? SYMMETRIC_DIRECTIONS : HORIZONTAL_DIRECTIONS);
         this.candidates = anchors != null ? buildCandidates(anchors, symmetric) : null;
+        this.hintEffectsId = hintEffectsId;
+    }
+
+    @Nullable
+    public Identifier getHintEffectsId() {
+        return this.hintEffectsId;
     }
 
     /**
@@ -462,6 +477,8 @@ public class UpwardsBlockPattern extends BlockPattern {
         private final Map<Character, Cell> lookup = new HashMap<>();
         private final List<Vec3i> anchors = new ArrayList<>();
         private boolean symmetric;
+        @Nullable
+        private Identifier hintEffectsId;
         private int height;
         private int width;
 
@@ -551,6 +568,14 @@ public class UpwardsBlockPattern extends BlockPattern {
             return this;
         }
 
+        /**
+         * Associates this pattern with a client-registered {@code MultiblockHintEffects} entry.
+         */
+        public StateBuilder hintEffects(@Nullable Identifier hintEffectsId) {
+            this.hintEffectsId = hintEffectsId;
+            return this;
+        }
+
         @SuppressWarnings("unchecked")
         public UpwardsBlockPattern build() {
             int depth = this.pattern.size();
@@ -574,7 +599,7 @@ public class UpwardsBlockPattern extends BlockPattern {
                 }
             }
 
-            return new UpwardsBlockPattern(blockPattern, cellPattern, this.symmetric, this.anchors.isEmpty() ? null : this.anchors);
+            return new UpwardsBlockPattern(blockPattern, cellPattern, this.symmetric, this.anchors.isEmpty() ? null : this.anchors, this.hintEffectsId);
         }
     }
 }

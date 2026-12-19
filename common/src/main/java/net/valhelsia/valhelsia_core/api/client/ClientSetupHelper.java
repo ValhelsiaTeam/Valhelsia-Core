@@ -8,6 +8,8 @@ import net.minecraft.client.model.object.skull.SkullModelBase;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SkullBlock;
+import net.valhelsia.valhelsia_core.api.client.block.pattern.MultiblockHintEffects;
+import net.valhelsia.valhelsia_core.api.client.block.pattern.MultiblockHintManager;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -36,6 +38,10 @@ public interface ClientSetupHelper {
 
     default void registerBlockTintSource(BlockTintSource tintSource, List<? extends Supplier<? extends Block>> blocks) {
         this.registerBlockTintSources(List.of(tintSource), blocks);
+    }
+
+    default void registerMultiblockHintEffects(Identifier id, MultiblockHintEffects effects) {
+        MultiblockHintManager.getInstance().registerEffects(id, effects);
     }
 
 }

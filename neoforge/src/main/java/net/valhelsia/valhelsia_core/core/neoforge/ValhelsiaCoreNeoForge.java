@@ -28,6 +28,7 @@ import net.valhelsia.valhelsia_core.api.common.platform.neoforge.NeoForgePlatfor
 import net.valhelsia.valhelsia_core.api.common.registry.ValhelsiaRegistry;
 import net.valhelsia.valhelsia_core.api.common.registry.neoforge.ValhelsiaRegistryImpl;
 import net.valhelsia.valhelsia_core.client.ModClientSetup;
+import net.valhelsia.valhelsia_core.client.ValhelsiaCoreNeoForgeClient;
 import net.valhelsia.valhelsia_core.common.BlockTransformDataMapPackResources;
 import net.valhelsia.valhelsia_core.common.CommonSetup;
 import net.valhelsia.valhelsia_core.core.ModDefinition;
@@ -150,6 +151,9 @@ public class ValhelsiaCoreNeoForge extends ValhelsiaCore {
 
         @Override
         public void registerGameEvents(IEventBus gameEventBus) {
+            if (FMLEnvironment.getDist() == Dist.CLIENT) {
+                ValhelsiaCoreNeoForgeClient.registerGameEvents(gameEventBus);
+            }
         }
     }
 }
