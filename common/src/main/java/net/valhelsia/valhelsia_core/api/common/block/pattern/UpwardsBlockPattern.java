@@ -6,9 +6,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.pattern.BlockPattern;
+import net.minecraft.world.level.block.state.predicate.BlockStatePredicate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -41,7 +43,7 @@ public class UpwardsBlockPattern extends BlockPattern {
 
     private final Predicate<BlockInWorld>[][][] pattern;
     @Nullable
-    private final Predicate<BlockState>[][][] statePattern;
+    private final Cell[][][] cellPattern;
     private final boolean symmetric;
     private final Map<Direction, CellCheck[]> cellsByDirection;
     @Nullable
@@ -51,18 +53,18 @@ public class UpwardsBlockPattern extends BlockPattern {
         this(pattern, null, false, null);
     }
 
-    private UpwardsBlockPattern(Predicate<BlockInWorld>[][][] pattern, @Nullable Predicate<BlockState>[][][] statePattern, boolean symmetric, @Nullable List<Vec3i> anchors) {
+    private UpwardsBlockPattern(Predicate<BlockInWorld>[][][] pattern, @Nullable Cell[][][] cellPattern, boolean symmetric, @Nullable List<Vec3i> anchors) {
         super(pattern);
         this.pattern = pattern;
-        this.statePattern = statePattern;
+        this.cellPattern = cellPattern;
         this.symmetric = symmetric;
-        this.cellsByDirection = buildCellsByDirection(pattern, statePattern, symmetric ? SYMMETRIC_DIRECTIONS : HORIZONTAL_DIRECTIONS);
+        this.cellsByDirection = buildCellsByDirection(pattern, cellPattern, symmetric ? SYMMETRIC_DIRECTIONS : HORIZONTAL_DIRECTIONS);
         this.candidates = anchors != null ? buildCandidates(anchors, symmetric) : null;
     }
 
     /**
      * Creates a builder using {@link BlockState} predicates directly, avoiding {@link BlockInWorld}
-     * allocations on single-candidate checks. Space ({@code ' '}) is pre-bound as a wildcard.
+     * allocations on single-candidate checks and mismatch evaluation. Space ({@code ' '}) is pre-bound as a wildcard.
      */
     public static StateBuilder builder() {
         return new StateBuilder();
@@ -70,7 +72,7 @@ public class UpwardsBlockPattern extends BlockPattern {
 
     private static Map<Direction, CellCheck[]> buildCellsByDirection(
             Predicate<BlockInWorld>[][][] pattern,
-            @Nullable Predicate<BlockState>[][][] statePattern,
+            @Nullable Cell[][][] cellPattern,
             Direction[] directions
     ) {
         int depth = pattern.length;
@@ -82,17 +84,17 @@ public class UpwardsBlockPattern extends BlockPattern {
         for (Direction direction : directions) {
             List<CellCheck> cells = new ArrayList<>(totalCells);
 
-            for (int x = 0; x < width; x++) {
+            for (int z = 0; z < depth; z++) {
                 for (int y = 0; y < height; y++) {
-                    for (int z = 0; z < depth; z++) {
+                    for (int x = 0; x < width; x++) {
                         Predicate<BlockInWorld> predicate = pattern[z][y][x];
                         if (predicate.equals(Predicates.alwaysTrue())) {
                             continue;
                         }
 
                         BlockPos offset = translateAndRotate(BlockPos.ZERO, direction, Direction.UP, x, y, z);
-                        Predicate<BlockState> statePredicate = statePattern != null ? statePattern[z][y][x] : null;
-                        cells.add(new CellCheck(offset.getX(), offset.getY(), offset.getZ(), predicate, statePredicate));
+                        Cell cell = cellPattern != null ? cellPattern[z][y][x] : null;
+                        cells.add(new CellCheck(offset.getX(), offset.getY(), offset.getZ(), predicate, cell));
                     }
                 }
             }
@@ -109,18 +111,22 @@ public class UpwardsBlockPattern extends BlockPattern {
 
         for (Vec3i anchor : anchors) {
             for (Direction direction : directions) {
-                BlockPos offset = translateAndRotate(BlockPos.ZERO, direction, Direction.UP, anchor.getX(), anchor.getY(), anchor.getZ());
                 result.add(new CandidateOffset(
                         anchor.getX(),
                         anchor.getY(),
                         anchor.getZ(),
                         direction,
-                        new Vec3i(-offset.getX(), -offset.getY(), -offset.getZ())
+                        computeFrontTopLeftOffset(anchor, direction)
                 ));
             }
         }
 
         return List.copyOf(result);
+    }
+
+    private static Vec3i computeFrontTopLeftOffset(Vec3i anchor, Direction direction) {
+        BlockPos offset = translateAndRotate(BlockPos.ZERO, direction, Direction.UP, anchor.getX(), anchor.getY(), anchor.getZ());
+        return new Vec3i(-offset.getX(), -offset.getY(), -offset.getZ());
     }
 
     /**
@@ -151,6 +157,174 @@ public class UpwardsBlockPattern extends BlockPattern {
         MatchHit hit = this.findWithCache(pos, cache);
 
         return hit == null ? null : new BlockPatternMatch(hit.frontTopLeft(), hit.direction(), Direction.UP, cache, this.getWidth(), this.getHeight(), this.getDepth());
+    }
+
+    /**
+     * Evaluates anchored placements around {@code anchorPos} and returns the placement with the fewest mismatches
+     * along with its mismatches. Returns {@link Optional#empty()} if the pattern already matches completely or has no anchors.
+     */
+    public Optional<Evaluation> evaluate(LevelReader level, BlockPos anchorPos, @Nullable Direction preferredForwards) {
+        if (this.candidates == null || this.candidates.isEmpty()) {
+            return Optional.empty();
+        }
+
+        BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
+
+        if (this.candidates.size() == 1) {
+            CandidateOffset candidate = this.candidates.getFirst();
+            List<Mismatch> mismatches = this.collectMismatches(
+                    level,
+                    anchorPos.offset(candidate.frontTopLeftOffset()),
+                    this.cellsByDirection.get(candidate.direction()),
+                    mutablePos
+            );
+
+            return mismatches.isEmpty()
+                    ? Optional.empty()
+                    : Optional.of(new Evaluation(candidate.toPlacement(), mismatches));
+        }
+
+        CandidateOffset bestCandidate = this.findBestCandidate(level, anchorPos, preferredForwards, mutablePos);
+
+        if (bestCandidate == null) {
+            return Optional.empty();
+        }
+
+        List<Mismatch> mismatches = this.collectMismatches(
+                level,
+                anchorPos.offset(bestCandidate.frontTopLeftOffset()),
+                this.cellsByDirection.get(bestCandidate.direction()),
+                mutablePos
+        );
+
+        return mismatches.isEmpty()
+                ? Optional.empty()
+                : Optional.of(new Evaluation(bestCandidate.toPlacement(), mismatches));
+    }
+
+    /**
+     * Collects all mismatched non-wildcard cells for a previously chosen {@link Placement}.
+     */
+    public List<Mismatch> findMismatches(LevelReader level, BlockPos anchorPos, Placement placement) {
+        Direction forwards = this.symmetric ? Direction.NORTH : placement.forwards();
+        CellCheck[] cells = this.cellsByDirection.get(forwards);
+        if (cells == null) {
+            return List.of();
+        }
+
+        BlockPos frontTopLeft = anchorPos.offset(computeFrontTopLeftOffset(placement.anchor(), forwards));
+        return this.collectMismatches(level, frontTopLeft, cells, new BlockPos.MutableBlockPos());
+    }
+
+    /**
+     * Evaluates the best placement around {@code anchorPos} and returns its mismatches, or an empty list if already matched.
+     */
+    public List<Mismatch> findMismatches(LevelReader level, BlockPos anchorPos, @Nullable Direction preferredForwards) {
+        return this.evaluate(level, anchorPos, preferredForwards)
+                .map(Evaluation::mismatches)
+                .orElse(List.of());
+    }
+
+    @Nullable
+    private CandidateOffset findBestCandidate(
+            LevelReader level,
+            BlockPos anchorPos,
+            @Nullable Direction preferredForwards,
+            BlockPos.MutableBlockPos mutablePos
+    ) {
+        CandidateOffset bestCandidate = null;
+        int bestMismatchCount = Integer.MAX_VALUE;
+
+        for (CandidateOffset candidate : this.orderedCandidates(preferredForwards)) {
+            int mismatchCount = this.countMismatches(level, anchorPos, candidate, bestMismatchCount, mutablePos);
+            if (mismatchCount == 0) {
+                return null;
+            }
+            if (mismatchCount < bestMismatchCount) {
+                bestMismatchCount = mismatchCount;
+                bestCandidate = candidate;
+            }
+        }
+
+        return bestCandidate;
+    }
+
+    private List<CandidateOffset> orderedCandidates(@Nullable Direction preferredForwards) {
+        assert this.candidates != null;
+
+        if (this.symmetric || preferredForwards == null || !preferredForwards.getAxis().isHorizontal()) {
+            return this.candidates;
+        }
+
+        List<CandidateOffset> ordered = new ArrayList<>(this.candidates.size());
+        int groupSize = HORIZONTAL_DIRECTIONS.length;
+
+        for (int base = 0; base < this.candidates.size(); base += groupSize) {
+            for (int i = 0; i < groupSize; i++) {
+                CandidateOffset candidate = this.candidates.get(base + i);
+                if (candidate.direction() == preferredForwards) {
+                    ordered.add(candidate);
+                }
+            }
+            for (int i = 0; i < groupSize; i++) {
+                CandidateOffset candidate = this.candidates.get(base + i);
+                if (candidate.direction() != preferredForwards) {
+                    ordered.add(candidate);
+                }
+            }
+        }
+
+        return ordered;
+    }
+
+    private int countMismatches(
+            LevelReader level,
+            BlockPos anchorPos,
+            CandidateOffset candidate,
+            int limit,
+            BlockPos.MutableBlockPos mutablePos
+    ) {
+        BlockPos frontTopLeft = anchorPos.offset(candidate.frontTopLeftOffset());
+        int count = 0;
+
+        for (CellCheck cell : this.cellsByDirection.get(candidate.direction())) {
+            mutablePos.setWithOffset(frontTopLeft, cell.dx(), cell.dy(), cell.dz());
+            if (!cell.matches(level, mutablePos, level.getBlockState(mutablePos))) {
+                count++;
+                if (count >= limit) {
+                    return count;
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private List<Mismatch> collectMismatches(
+            LevelReader level,
+            BlockPos frontTopLeft,
+            CellCheck[] cells,
+            BlockPos.MutableBlockPos mutablePos
+    ) {
+        List<Mismatch> mismatches = new ArrayList<>();
+
+        for (CellCheck cellCheck : cells) {
+            mutablePos.setWithOffset(frontTopLeft, cellCheck.dx(), cellCheck.dy(), cellCheck.dz());
+            BlockState state = level.getBlockState(mutablePos);
+
+            if (!cellCheck.matches(level, mutablePos, state)) {
+                Cell cell = cellCheck.cell();
+                mismatches.add(new Mismatch(
+                        mutablePos.immutable(),
+                        cell != null ? cell.symbol() : '\0',
+                        !state.isAir(),
+                        cell != null ? cell.statePredicate() : _ -> false,
+                        cell != null ? cell.expectedBlock() : null
+                ));
+            }
+        }
+
+        return mismatches;
     }
 
     @Nullable
@@ -187,8 +361,8 @@ public class UpwardsBlockPattern extends BlockPattern {
     }
 
     private boolean matchesSingleCandidate(LevelReader level, BlockPos pos, CandidateOffset candidate) {
-        if (this.statePattern != null) {
-            if (!this.statePattern[candidate.z()][candidate.y()][candidate.x()].test(level.getBlockState(pos))) {
+        if (this.cellPattern != null) {
+            if (!this.cellPattern[candidate.z()][candidate.y()][candidate.x()].statePredicate().test(level.getBlockState(pos))) {
                 return false;
             }
         } else if (!this.pattern[candidate.z()][candidate.y()][candidate.x()].test(new BlockInWorld(level, pos, false))) {
@@ -200,12 +374,7 @@ public class UpwardsBlockPattern extends BlockPattern {
 
         for (CellCheck cell : this.cellsByDirection.get(candidate.direction())) {
             mutablePos.setWithOffset(frontTopLeft, cell.dx(), cell.dy(), cell.dz());
-
-            if (cell.statePredicate() != null) {
-                if (!cell.statePredicate().test(level.getBlockState(mutablePos))) {
-                    return false;
-                }
-            } else if (!cell.predicate().test(new BlockInWorld(level, mutablePos, false))) {
+            if (!cell.matches(level, mutablePos, level.getBlockState(mutablePos))) {
                 return false;
             }
         }
@@ -223,27 +392,64 @@ public class UpwardsBlockPattern extends BlockPattern {
         return true;
     }
 
+    public record Cell(char symbol, Predicate<BlockState> statePredicate, @Nullable Block expectedBlock) {
+
+        public static Cell of(char symbol, Block block) {
+            return new Cell(symbol, BlockStatePredicate.forBlock(block), block);
+        }
+
+        public static Cell of(char symbol, Predicate<BlockState> predicate) {
+            return new Cell(symbol, predicate, null);
+        }
+    }
+
+    public record Placement(Vec3i anchor, Direction forwards) {
+    }
+
+    public record Mismatch(
+            BlockPos pos,
+            char symbol,
+            boolean occupied,
+            Predicate<BlockState> expectedState,
+            @Nullable Block expectedBlock
+    ) {
+    }
+
+    public record Evaluation(Placement placement, List<Mismatch> mismatches) {
+    }
+
     private record MatchHit(BlockPos frontTopLeft, Direction direction) {
     }
 
-    private record CellCheck(int dx, int dy, int dz, Predicate<BlockInWorld> predicate,
-                             @Nullable Predicate<BlockState> statePredicate) {
+    private record CellCheck(int dx, int dy, int dz, Predicate<BlockInWorld> predicate, @Nullable Cell cell) {
+
+        private boolean matches(LevelReader level, BlockPos pos, BlockState state) {
+            if (this.cell != null) {
+                return this.cell.statePredicate().test(state);
+            }
+
+            return this.predicate.test(new BlockInWorld(level, pos, false));
+        }
     }
 
     private record CandidateOffset(int x, int y, int z, Direction direction, Vec3i frontTopLeftOffset) {
+
+        private Placement toPlacement() {
+            return new Placement(new Vec3i(this.x, this.y, this.z), this.direction);
+        }
     }
 
     public static final class StateBuilder {
 
         private final List<String[]> pattern = new ArrayList<>();
-        private final Map<Character, Predicate<BlockState>> lookup = new HashMap<>();
+        private final Map<Character, Cell> lookup = new HashMap<>();
         private final List<Vec3i> anchors = new ArrayList<>();
         private boolean symmetric;
         private int height;
         private int width;
 
         private StateBuilder() {
-            this.lookup.put(' ', Predicates.alwaysTrue());
+            this.lookup.put(' ', Cell.of(' ', Predicates.alwaysTrue()));
         }
 
         public StateBuilder aisle(String... aisle) {
@@ -268,8 +474,13 @@ public class UpwardsBlockPattern extends BlockPattern {
             return this;
         }
 
+        public StateBuilder where(char symbol, Block block) {
+            this.lookup.put(symbol, Cell.of(symbol, block));
+            return this;
+        }
+
         public StateBuilder where(char symbol, Predicate<BlockState> predicate) {
-            this.lookup.put(symbol, predicate);
+            this.lookup.put(symbol, Cell.of(symbol, predicate));
             return this;
         }
 
@@ -294,25 +505,26 @@ public class UpwardsBlockPattern extends BlockPattern {
         public UpwardsBlockPattern build() {
             int depth = this.pattern.size();
             Predicate<BlockInWorld>[][][] blockPattern = new Predicate[depth][this.height][this.width];
-            Predicate<BlockState>[][][] statePattern = new Predicate[depth][this.height][this.width];
+            Cell[][][] cellPattern = new Cell[depth][this.height][this.width];
 
             for (int z = 0; z < depth; z++) {
                 for (int y = 0; y < this.height; y++) {
                     for (int x = 0; x < this.width; x++) {
                         char symbol = this.pattern.get(z)[y].charAt(x);
-                        Predicate<BlockState> statePredicate = this.lookup.get(symbol);
+                        Cell cell = this.lookup.get(symbol);
 
-                        if (statePredicate == null) {
+                        if (cell == null) {
                             throw new IllegalStateException("Predicate for character '" + symbol + "' is missing");
                         }
 
-                        statePattern[z][y][x] = statePredicate;
+                        cellPattern[z][y][x] = cell;
+                        Predicate<BlockState> statePredicate = cell.statePredicate();
                         blockPattern[z][y][x] = statePredicate.equals(Predicates.alwaysTrue()) ? Predicates.alwaysTrue() : BlockInWorld.hasState(statePredicate);
                     }
                 }
             }
 
-            return new UpwardsBlockPattern(blockPattern, statePattern, this.symmetric, this.anchors.isEmpty() ? null : this.anchors);
+            return new UpwardsBlockPattern(blockPattern, cellPattern, this.symmetric, this.anchors.isEmpty() ? null : this.anchors);
         }
     }
 }
