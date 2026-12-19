@@ -5,8 +5,10 @@ import com.google.common.cache.LoadingCache;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.pattern.BlockInWorld;
 import net.minecraft.world.level.block.state.pattern.BlockPattern;
@@ -316,10 +318,11 @@ public class UpwardsBlockPattern extends BlockPattern {
                 Cell cell = cellCheck.cell();
                 mismatches.add(new Mismatch(
                         mutablePos.immutable(),
-                        cell != null ? cell.symbol() : '\0',
                         !state.isAir(),
                         cell != null ? cell.statePredicate() : _ -> false,
-                        cell != null ? cell.expectedBlock() : null
+                        cell != null ? cell.expectedLabel() : null,
+                        cell != null ? cell.style() : MultiblockHintStyle.DEFAULT,
+                        cell != null && cell.expectsEmpty()
                 ));
             }
         }
@@ -392,14 +395,23 @@ public class UpwardsBlockPattern extends BlockPattern {
         return true;
     }
 
-    public record Cell(char symbol, Predicate<BlockState> statePredicate, @Nullable Block expectedBlock) {
+    public record Cell(
+            Predicate<BlockState> statePredicate,
+            @Nullable Component expectedLabel,
+            MultiblockHintStyle style,
+            boolean expectsEmpty
+    ) {
 
-        public static Cell of(char symbol, Block block) {
-            return new Cell(symbol, BlockStatePredicate.forBlock(block), block);
+        public static Cell of(Block block, MultiblockHintStyle style) {
+            return new Cell(BlockStatePredicate.forBlock(block), block.getName(), style, false);
         }
 
-        public static Cell of(char symbol, Predicate<BlockState> predicate) {
-            return new Cell(symbol, predicate, null);
+        public static Cell of(Predicate<BlockState> predicate, @Nullable Component expectedLabel, MultiblockHintStyle style) {
+            return new Cell(predicate, expectedLabel, style, false);
+        }
+
+        public static Cell empty(Predicate<BlockState> predicate, @Nullable Component expectedLabel, MultiblockHintStyle style) {
+            return new Cell(predicate, expectedLabel, style, true);
         }
     }
 
@@ -408,11 +420,16 @@ public class UpwardsBlockPattern extends BlockPattern {
 
     public record Mismatch(
             BlockPos pos,
-            char symbol,
             boolean occupied,
             Predicate<BlockState> expectedState,
-            @Nullable Block expectedBlock
+            @Nullable Component expectedLabel,
+            MultiblockHintStyle style,
+            boolean expectsEmpty
     ) {
+
+        public boolean matchesBlock(BlockState state) {
+            return !this.expectsEmpty && this.expectedState.test(state);
+        }
     }
 
     public record Evaluation(Placement placement, List<Mismatch> mismatches) {
@@ -449,7 +466,7 @@ public class UpwardsBlockPattern extends BlockPattern {
         private int width;
 
         private StateBuilder() {
-            this.lookup.put(' ', Cell.of(' ', Predicates.alwaysTrue()));
+            this.lookup.put(' ', Cell.of(Predicates.alwaysTrue(), null, MultiblockHintStyle.DEFAULT));
         }
 
         public StateBuilder aisle(String... aisle) {
@@ -475,12 +492,45 @@ public class UpwardsBlockPattern extends BlockPattern {
         }
 
         public StateBuilder where(char symbol, Block block) {
-            this.lookup.put(symbol, Cell.of(symbol, block));
+            return this.where(symbol, block, MultiblockHintStyle.DEFAULT);
+        }
+
+        public StateBuilder where(char symbol, Block block, MultiblockHintStyle style) {
+            this.lookup.put(symbol, Cell.of(block, style));
             return this;
         }
 
         public StateBuilder where(char symbol, Predicate<BlockState> predicate) {
-            this.lookup.put(symbol, Cell.of(symbol, predicate));
+            return this.where(symbol, predicate, null, MultiblockHintStyle.DEFAULT);
+        }
+
+        public StateBuilder where(char symbol, Predicate<BlockState> predicate, MultiblockHintStyle style) {
+            return this.where(symbol, predicate, null, style);
+        }
+
+        public StateBuilder where(char symbol, Predicate<BlockState> predicate, @Nullable Component expectedLabel, MultiblockHintStyle style) {
+            this.lookup.put(symbol, Cell.of(predicate, expectedLabel, style));
+            return this;
+        }
+
+        public StateBuilder whereEmpty(char symbol) {
+            return this.whereEmpty(symbol, BlockBehaviour.BlockStateBase::isAir, null, MultiblockHintStyle.OBSTRUCTION);
+        }
+
+        public StateBuilder whereEmpty(char symbol, MultiblockHintStyle style) {
+            return this.whereEmpty(symbol, BlockBehaviour.BlockStateBase::isAir, null, style);
+        }
+
+        public StateBuilder whereEmpty(char symbol, Predicate<BlockState> predicate) {
+            return this.whereEmpty(symbol, predicate, null, MultiblockHintStyle.OBSTRUCTION);
+        }
+
+        public StateBuilder whereEmpty(char symbol, Predicate<BlockState> predicate, MultiblockHintStyle style) {
+            return this.whereEmpty(symbol, predicate, null, style);
+        }
+
+        public StateBuilder whereEmpty(char symbol, Predicate<BlockState> predicate, @Nullable Component expectedLabel, MultiblockHintStyle style) {
+            this.lookup.put(symbol, Cell.empty(predicate, expectedLabel, style));
             return this;
         }
 
