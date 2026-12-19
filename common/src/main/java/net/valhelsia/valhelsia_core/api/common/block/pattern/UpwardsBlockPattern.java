@@ -53,9 +53,10 @@ public class UpwardsBlockPattern extends BlockPattern {
     private final List<CandidateOffset> candidates;
     @Nullable
     private final Identifier hintEffectsId;
+    private final Vec3i scanOriginOffset;
 
     public UpwardsBlockPattern(Predicate<BlockInWorld>[][][] pattern) {
-        this(pattern, null, false, null, null);
+        this(pattern, null, false, null, null, Vec3i.ZERO);
     }
 
     private UpwardsBlockPattern(
@@ -63,7 +64,8 @@ public class UpwardsBlockPattern extends BlockPattern {
             @Nullable Cell[][][] cellPattern,
             boolean symmetric,
             @Nullable List<Vec3i> anchors,
-            @Nullable Identifier hintEffectsId
+            @Nullable Identifier hintEffectsId,
+            Vec3i scanOriginOffset
     ) {
         super(pattern);
         this.pattern = pattern;
@@ -72,11 +74,16 @@ public class UpwardsBlockPattern extends BlockPattern {
         this.cellsByDirection = buildCellsByDirection(pattern, cellPattern, symmetric ? SYMMETRIC_DIRECTIONS : HORIZONTAL_DIRECTIONS);
         this.candidates = anchors != null ? buildCandidates(anchors, symmetric) : null;
         this.hintEffectsId = hintEffectsId;
+        this.scanOriginOffset = scanOriginOffset;
     }
 
     @Nullable
     public Identifier getHintEffectsId() {
         return this.hintEffectsId;
+    }
+
+    public Vec3i getScanOriginOffset() {
+        return this.scanOriginOffset;
     }
 
     /**
@@ -479,6 +486,7 @@ public class UpwardsBlockPattern extends BlockPattern {
         private boolean symmetric;
         @Nullable
         private Identifier hintEffectsId;
+        private Vec3i scanOriginOffset = Vec3i.ZERO;
         private int height;
         private int width;
 
@@ -576,6 +584,14 @@ public class UpwardsBlockPattern extends BlockPattern {
             return this;
         }
 
+        /**
+         * Offsets the origin position used when emitting scan effects (e.g. {@code (0, -1, 0)} to place a ground ring one block below the anchor).
+         */
+        public StateBuilder scanOriginOffset(int x, int y, int z) {
+            this.scanOriginOffset = new Vec3i(x, y, z);
+            return this;
+        }
+
         @SuppressWarnings("unchecked")
         public UpwardsBlockPattern build() {
             int depth = this.pattern.size();
@@ -599,7 +615,7 @@ public class UpwardsBlockPattern extends BlockPattern {
                 }
             }
 
-            return new UpwardsBlockPattern(blockPattern, cellPattern, this.symmetric, this.anchors.isEmpty() ? null : this.anchors, this.hintEffectsId);
+            return new UpwardsBlockPattern(blockPattern, cellPattern, this.symmetric, this.anchors.isEmpty() ? null : this.anchors, this.hintEffectsId, this.scanOriginOffset);
         }
     }
 }

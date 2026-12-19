@@ -113,6 +113,6 @@ public final class MultiblockHintManager implements MultiblockHints.Renderer, Mu
 
     private void emitScanEffect(PinnedMultiblock blueprint) {
         int generation = ++this.scanRingGeneration;
-        blueprint.effects().scanEffect().emit(blueprint.originPos(), blueprint.scanRadius(), () -> this.scanRingGeneration == generation);
+        blueprint.effects().scanEffect().emit(blueprint.scanOriginPos(), blueprint.scanRadius(), () -> this.scanRingGeneration == generation);
     }
 }

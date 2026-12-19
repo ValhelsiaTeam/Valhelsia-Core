@@ -75,13 +75,14 @@ final class PinnedMultiblock {
     ) {
         return pattern.evaluate(level, anchorPos, preferredForwards).map(evaluation -> {
             List<UpwardsBlockPattern.Mismatch> mismatches = evaluation.mismatches();
-            float scanRadius = computeScanRadius(originPos, mismatches);
+            BlockPos immutableOrigin = originPos.immutable();
+            float scanRadius = computeScanRadius(immutableOrigin.offset(pattern.getScanOriginOffset()), mismatches);
             Block anchorBlock = level.getBlockState(originPos).getBlock();
 
             return new PinnedMultiblock(
                     level.dimension(),
                     pattern,
-                    originPos.immutable(),
+                    immutableOrigin,
                     anchorPos.immutable(),
                     anchorBlock,
                     evaluation.placement(),
@@ -95,6 +96,10 @@ final class PinnedMultiblock {
 
     BlockPos originPos() {
         return this.originPos;
+    }
+
+    BlockPos scanOriginPos() {
+        return this.originPos.offset(this.pattern.getScanOriginOffset());
     }
 
     long pinnedAtMillis() {
